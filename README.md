@@ -9,6 +9,7 @@ Browser app for a private car-sharing group (up to six people), using Supabase A
 1. The base tables already exist in your project, so **do not run** `202612060001_carshare.sql`; that file creates the tables from scratch.
 2. Before the upgrade, check for existing active booking overlaps with the query below. If any rows appear, resolve those times first; the new database rule will reject overlapping active bookings.
 3. Run `supabase/migrations/202612060002_harden_existing.sql` in the Supabase SQL Editor. It adds the server-side workflows and security rules to the existing CarShare tables.
+4. If the app reports permission denied for table group_members, run supabase/migrations/202612060003_grant_member_select.sql. It grants authenticated reads while existing RLS policies continue to limit rows; invite_links stays excluded.
 4. Configure Auth → URL Configuration with the eventual app URL and local development URL. Enable email OTP. Configure a working SMTP sender before inviting all members; Supabase's default email sender has low-volume limits.
 5. Deploy the two Edge Functions from this repository: `invite-links` and `redeem-invite`. The Supabase function environment supplies the service-role secret. It stays server-side and must never be copied into `config.js`.
 6. The project URL and `sb_publishable` key are already in `config.js`. A publishable key is intended for the browser; RLS and the server functions enforce access.
