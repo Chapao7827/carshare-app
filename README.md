@@ -9,10 +9,11 @@ Browser app for a private car-sharing group (up to six people), using Supabase A
 1. The base tables already exist in your project, so **do not run** `202612060001_carshare.sql`; that file creates the tables from scratch.
 2. Before the upgrade, check for existing active booking overlaps with the query below. If any rows appear, resolve those times first; the new database rule will reject overlapping active bookings.
 3. Run `supabase/migrations/202612060002_harden_existing.sql` in the Supabase SQL Editor. It adds the server-side workflows and security rules to the existing CarShare tables.
-4. If the app reports permission denied for table group_members, run supabase/migrations/202612060003_grant_member_select.sql. It grants authenticated reads while existing RLS policies continue to limit rows; invite_links stays excluded.
-4. Configure Auth → URL Configuration with the eventual app URL and local development URL. Enable email OTP. Configure a working SMTP sender before inviting all members; Supabase's default email sender has low-volume limits.
-5. Deploy the two Edge Functions from this repository: `invite-links` and `redeem-invite`. The Supabase function environment supplies the service-role secret. It stays server-side and must never be copied into `config.js`.
-6. The project URL and `sb_publishable` key are already in `config.js`. A publishable key is intended for the browser; RLS and the server functions enforce access.
+4. If the app reports `permission denied for table group_members`, run `supabase/migrations/202612060003_grant_member_select.sql`. It grants authenticated reads while existing RLS policies continue to limit rows; `invite_links` stays excluded.
+5. Run `supabase/migrations/202612060004_profiles_relationships.sql` to add the direct profile relationships used by the calendar and member list.
+6. The live app URL and email redirect allowlist are configured in Supabase Auth. Email OTP is enabled. Configure a working SMTP sender before inviting all members; Supabase's default email sender has low-volume limits.
+7. If redeploying, use the Edge Functions in this repository: `invite-links` and `redeem-invite`. The Supabase function environment supplies the service-role secret. It stays server-side and must never be copied into `config.js`.
+8. The project URL and `sb_publishable` key are already in `config.js`. A publishable key is intended for the browser; RLS and the server functions enforce access.
 
 Overlap check (run in the SQL Editor):
 
@@ -44,13 +45,13 @@ Serve this folder over HTTP (for example with any static file server) and open i
 
 ## Publish later
 
-The app is static and can be deployed from the repository root to a static web host. The site itself may have a public URL; private data remains behind email authentication, RLS, and invite redemption. Add the final host URL to Supabase Auth's redirect allow-list and configure `config.js` as the host's public build-time file. Publishing or enabling a paid service has not been done.
+The app is static and is published from the repository root with GitHub Pages at https://chapao7827.github.io/carshare-app/. The site has a public URL; group data remains behind email authentication, RLS, and invite redemption. No paid service has been activated.
 
 ### GitHub Pages option
 
-The agreed hosting option is GitHub Pages using a public repository and its free `github.io` URL. The whole repository, including the frontend and Supabase function source, will be visible publicly. The publishable key in `config.js` is designed for browser exposure; do not add a service-role/secret key, passwords, user emails, or real booking data to the repository.
+The app uses GitHub Pages on a public repository and its free `github.io` URL. The whole repository, including the frontend and Supabase function source, is visible publicly. The publishable key in `config.js` is designed for browser exposure; do not add a service-role/secret key, passwords, user emails, or real booking data to the repository.
 
-The app's `index.html` and `config.js` are already at the repository root. Once the public repository and Pages URL exist, set that URL as the Supabase Auth Site URL and allow the same path for email redirects. Do this before testing the email-code flow. The Pages site being public does not make the group's database public; RLS and authenticated sessions enforce group access.
+The app's `index.html` and `config.js` are at the repository root. The Pages URL is configured as Supabase Auth Site URL and email redirect allowlist. The Pages site being public does not make the group's database public; RLS and authenticated sessions enforce group access.
 
 ## Main paths
 
